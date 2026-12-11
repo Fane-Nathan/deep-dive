@@ -6,7 +6,7 @@ An immersive, 3D underwater-themed portfolio showcasing computer science project
 
 ## ✨ Features
 
-- **Immersive 3D Environment**: A real-time WebGL underwater scene featuring a floating submarine, dynamic caustics, and bubble particles.
+- **Immersive 3D Environment**: A real-time WebGL underwater scene featuring dynamic caustics and bubble particles.
 - **Volumetric SVG Sunrays**: Smooth, high-performance caustics and light rays that ripple and bend, creating a realistic underwater feel.
 - **Depth Telemetry**: A custom sidebar interface tracking your scroll position and simulated water depth as you dive through sections.
 - **Academic Profile**: Grid showcasing coursework, academic history, and certificates.

@@ -50,34 +50,5 @@ html.lenis, html.lenis body {
   }
 }
 
-/* Idle submarine easter egg */
-.submarine-track {
-  animation: subSwim 18s linear forwards;
-  will-change: transform;
-}
-
-@keyframes subSwim {
-  from {
-    transform: translateX(-16vw);
-  }
-  to {
-    transform: translateX(112vw);
-  }
-}
-
-.submarine-bob {
-  animation: subBob 3.2s ease-in-out infinite;
-}
-
-@keyframes subBob {
-  0%,
-  100% {
-    transform: translateY(-7px) rotate(-1.5deg);
-  }
-  50% {
-    transform: translateY(7px) rotate(1.5deg);
-  }
-}
-
 
 

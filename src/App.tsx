@@ -13,7 +13,6 @@ import { ProjectCard } from './components/ProjectCard';
 import DepthMeter from './components/DepthMeter';
 import BubbleLayer from './components/BubbleLayer';
 import SoundToggle from './components/SoundToggle';
-import IdleSubmarine from './components/IdleSubmarine';
 import InteractiveCanvas from './components/InteractiveCanvas';
 import { Hero, Profile, Research, Academics, Experience, Persona, SurfaceInterval } from './sections';
 import { getWaveTime } from './waveClock';
@@ -332,9 +331,6 @@ export default function App() {
 
       {/* Ambient ocean sound (off by default) */}
       <SoundToggle />
-
-      {/* Idle easter egg */}
-      <IdleSubmarine />
 
       {/* Normal Content Flow */}
       <div className="relative z-10 w-full flex flex-col pointer-events-none items-center pt-8">
