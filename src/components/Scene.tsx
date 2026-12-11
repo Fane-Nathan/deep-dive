@@ -2,65 +2,18 @@ import { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Points, PointMaterial, ScreenQuad } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { advanceWaveTime } from '../waveClock';
-
-function OceanWaves() {
-  const ref = useRef<any>(null);
-  const { viewport } = useThree();
-
-  const [positions] = useMemo(() => {
-    const count = 12000;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const x = (Math.random() - 0.5) * 100;
-      const z = -Math.random() * 200;
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = 0; // Y
-      positions[i * 3 + 2] = z + 10;
-    }
-    return [positions];
-  }, []);
-
-  useFrame((_state, delta) => {
-    if (!ref.current) return;
-    // Monotonic wave clock: time + |scroll delta|, never runs backwards,
-    // so the water keeps moving when scrolling up.
-    const waveTime = advanceWaveTime(delta);
-    const array = ref.current.geometry.attributes.position.array;
-    const bottomY = -viewport.height * 0.68;
-
-    for (let i = 0; i < 12000; i++) {
-        const x = array[i * 3];
-        const z = array[i * 3 + 2];
-        // Smoother, highly elegant formula using slightly lower frequencies
-        array[i * 3 + 1] = Math.sin(x * 0.08 + waveTime) * 0.35 + Math.cos(z * 0.04 + waveTime) * 0.35 + bottomY;
-    }
-    ref.current.geometry.attributes.position.needsUpdate = true;
-  });
-
-  return (
-    <Points ref={ref} positions={positions} stride={3}>
-      <PointMaterial
-        transparent
-        color="#22d3ee"
-        size={0.12}
-        sizeAttenuation={true}
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        opacity={0.3}
-      />
-    </Points>
-  );
-}
+import { FLOOR_Y, FOG_DENSITY, SCREEN_VERTEX_SHADER, WaterColumn, setWaterDepth, useWaterMaterial, water } from './WaterColumn';
+import { Seagrass } from './Seagrass';
 
 // Ambient bubble columns rising from the deep — wobble sideways as they climb,
 // wrap back to the bottom once they rise out of view.
 function AmbientBubbles() {
   const ref = useRef<any>(null);
-  const { viewport } = useThree();
 
   const { positions, meta } = useMemo(() => {
-    const count = 220;
+    const count = 150;
     const positions = new Float32Array(count * 3);
     const meta = Array.from({ length: count }, () => ({
       x: (Math.random() - 0.5) * 90,
@@ -76,7 +29,7 @@ function AmbientBubbles() {
     if (!ref.current) return;
     const t = state.clock.elapsedTime;
     const arr = ref.current.geometry.attributes.position.array;
-    const floor = -viewport.height * 0.68;
+    const floor = FLOOR_Y;
     const span = 30;
 
     for (let i = 0; i < meta.length; i++) {
@@ -97,7 +50,7 @@ function AmbientBubbles() {
         sizeAttenuation={true}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
-        opacity={0.35}
+        opacity={0.28}
       />
     </Points>
   );
@@ -154,16 +107,22 @@ function MarineSnow() {
 
 // Three loose schools of fish drifting across the dive path. Each fish is a
 // real shape (body, forked tail, fins) with a tail that swishes in the vertex
-// shader; fish near the pointer dart away from it.
+// shader; fish near the pointer dart away from it. The dive ends at z = -45,
+// so the last school swims ahead of that stop instead of around the camera.
 const SCHOOLS = [
   { speed: 3.2, z: -14, y: -0.6, range: 70, dir: 1, phase: 0 },
   { speed: 2.4, z: -28, y: 1.6, range: 80, dir: -1, phase: 27 },
-  { speed: 4.0, z: -44, y: -2.4, range: 90, dir: 1, phase: 55 },
+  { speed: 4.0, z: -58, y: -2.4, range: 90, dir: 1, phase: 55 },
 ];
 
 function fishGeometry() {
   const parts: THREE.BufferGeometry[] = [];
-  const body = new THREE.SphereGeometry(1, 20, 14).toNonIndexed();
+  // Weld the sphere's seam and poles first: normals computed on shared
+  // vertices come out smooth, where per-triangle normals look faceted.
+  const sphere = new THREE.SphereGeometry(1, 20, 14);
+  sphere.deleteAttribute('uv');
+  sphere.deleteAttribute('normal');
+  const body = mergeVertices(sphere);
   const a = body.attributes.position;
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
@@ -171,7 +130,7 @@ function fishGeometry() {
     a.setXYZ(i, x * 0.34, y * 0.13 * taper, z * 0.055 * taper);
   }
   body.computeVertexNormals();
-  parts.push(body);
+  parts.push(body.toNonIndexed());
   const fin = (pts: [number, number][]) => {
     const sh = new THREE.Shape();
     sh.moveTo(pts[0][0], pts[0][1]);
@@ -263,6 +222,20 @@ function FishSchool({ pointer }: { pointer: React.MutableRefObject<THREE.Vector2
       f.push.multiplyScalar(Math.max(0, 1 - delta * 0.8));
       tmp.p.add(f.push);
 
+      // Part around the camera like a school around a diver: fish close to
+      // the line of sight slide up or down, by their half of the school,
+      // until they clear the frame, so none ever fills the screen.
+      const cam = state.camera.position;
+      const ahead = cam.z - tmp.p.z;
+      const near =
+        THREE.MathUtils.smoothstep(ahead, -2, 1) *
+        (1 - THREE.MathUtils.smoothstep(ahead, 5, 10)) *
+        (1 - THREE.MathUtils.smoothstep(Math.abs(tmp.p.x - cam.x), 3, 7));
+      if (near > 0) {
+        const side = s.y + f.off.y >= cam.y ? 1 : -1;
+        tmp.p.y += side * near * Math.max(0, 3.4 - side * (tmp.p.y - cam.y));
+      }
+
       const pitch = Math.cos(t * 2 * f.wiggle + f.phase) * 0.25 + f.push.y * 0.05;
       tmp.e.set(0, s.dir > 0 ? 0 : Math.PI, pitch * s.dir, 'YZX');
       tmp.q.setFromEuler(tmp.e);
@@ -273,74 +246,6 @@ function FishSchool({ pointer }: { pointer: React.MutableRefObject<THREE.Vector2
 
   return <instancedMesh ref={ref} args={[geometry, material, count]} frustumCulled={false} />;
 }
-
-// Moving water surface seen from below, fading out as the dive goes deeper.
-function WaterSurface({ opacityRef }: { opacityRef: React.MutableRefObject<number> }) {
-  const uniforms = useMemo(() => ({ t: { value: 0 }, light: { value: 1 } }), []);
-  useFrame((state) => {
-    uniforms.t.value = state.clock.elapsedTime;
-    uniforms.light.value = THREE.MathUtils.lerp(uniforms.light.value, opacityRef.current, 0.08);
-  });
-  return (
-    <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 7, -40]} frustumCulled={false}>
-      <planeGeometry args={[220, 220, 120, 120]} />
-      <shaderMaterial
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        side={THREE.DoubleSide}
-        vertexShader={`uniform float t; varying vec2 vP; varying float vH;
-          void main(){ vec3 p = position;
-            float h = sin(p.x*.16+t)*.45 + cos(p.y*.21+t*.8)*.35 + sin((p.x+p.y)*.09+t*1.3)*.25;
-            p.z += h; vH = h; vP = p.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`}
-        fragmentShader={`uniform float t; uniform float light; varying vec2 vP; varying float vH;
-          void main(){ vec2 q = vP*.35;
-            float c = abs(sin(q.x+t*.7+sin(q.y*1.3+t)) * cos(q.y*1.1-t*.5+cos(q.x*.8)));
-            c = pow(1.-c, 6.);
-            vec3 col = mix(vec3(.04,.36,.5), vec3(.55,.82,.92), .35+vH*.25) + c*.45;
-            float fade = 1. - smoothstep(30., 100., length(vP));
-            gl_FragColor = vec4(col, (.55+c*.4)*fade*light); }`}
-      />
-    </mesh>
-  );
-}
-
-// Kelp rising from the particle seabed along the dive path, swaying slowly.
-function Kelp() {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const { viewport } = useThree();
-  const geometry = useMemo(() => new THREE.CylinderGeometry(0.05, 0.12, 9, 5, 6).translate(0, 4.5, 0), []);
-  const stalks = useMemo(
-    () => Array.from({ length: 70 }, () => ({ x: (Math.random() - 0.5) * 40, z: -12 - Math.random() * 80, s: 0.45 + Math.random() * 0.7, ph: Math.random() * 6 })),
-    []
-  );
-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
-  useFrame((state) => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const t = state.clock.elapsedTime;
-    const floor = -viewport.height * 0.68;
-    stalks.forEach((k, i) => {
-      tmp.e.set(Math.sin(t * 0.6 + k.ph) * 0.12, 0, Math.cos(t * 0.5 + k.ph) * 0.15);
-      tmp.q.setFromEuler(tmp.e);
-      mesh.setMatrixAt(i, tmp.m.compose(tmp.p.set(k.x, floor - 0.4, k.z), tmp.q, tmp.s.set(1, k.s, 1)));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <instancedMesh ref={ref} args={[geometry, undefined, stalks.length]} frustumCulled={false}>
-      <meshStandardMaterial color="#2f6b4f" roughness={0.9} />
-    </instancedMesh>
-  );
-}
-
-const RAY_VERTEX_SHADER = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = position.xy * 0.5 + 0.5;
-    gl_Position = vec4(position.xy, 1.0, 1.0);
-  }
-`;
 
 const RAY_FRAGMENT_SHADER = /* glsl */ `
   precision highp float;
@@ -390,7 +295,7 @@ const RAY_FRAGMENT_SHADER = /* glsl */ `
     // Soft ambient glow hugging the surface line.
     float surfaceGlow = pow(max(vUv.y - 0.55, 0.0) / 0.45, 3.0) * 0.18;
 
-    float strength = (r * depthFade + surfaceGlow) * uOpacity;
+    float strength = (r * depthFade + surfaceGlow) * uOpacity * 0.7;
 
     vec3 deep = vec3(0.02, 0.45, 0.60);
     vec3 bright = vec3(0.55, 0.95, 1.0);
@@ -400,46 +305,30 @@ const RAY_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-function SunRays({ opacityRef }: { opacityRef: React.MutableRefObject<number> }) {
-  const matRef = useRef<THREE.ShaderMaterial>(null);
+function SunRays() {
   const { size } = useThree();
 
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uOpacity: { value: 1 },
-      uAspect: { value: 1 },
-    }),
-    []
-  );
-
-  useFrame((state) => {
-    if (!matRef.current) return;
-    const u = matRef.current.uniforms;
-    u.uTime.value = state.clock.elapsedTime;
-    u.uAspect.value = size.width / size.height;
-    u.uOpacity.value = THREE.MathUtils.lerp(u.uOpacity.value, opacityRef.current, 0.08);
+  // Time and brightness come from the shared water uniforms (Scene sets them).
+  const material = useWaterMaterial({
+    vertexShader: SCREEN_VERTEX_SHADER,
+    fragmentShader: RAY_FRAGMENT_SHADER,
+    uniforms: { uTime: water.uTime, uOpacity: water.uLight, uAspect: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
   });
 
-  return (
-    <ScreenQuad renderOrder={10} frustumCulled={false}>
-      <shaderMaterial
-        ref={matRef}
-        vertexShader={RAY_VERTEX_SHADER}
-        fragmentShader={RAY_FRAGMENT_SHADER}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        depthTest={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </ScreenQuad>
-  );
+  useFrame(() => {
+    material.uniforms.uAspect.value = size.width / size.height;
+  });
+
+  return <ScreenQuad renderOrder={10} frustumCulled={false} material={material} />;
 }
 
 export function Scene() {
-  const lightRef = useRef<THREE.PointLight>(null);
-  const rayOpacity = useRef(1);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const sunRef = useRef<THREE.DirectionalLight>(null);
   // The canvas ignores pointer events (content sits above it), so track the
   // pointer on the window for the fish to react to.
   const pointer = useRef(new THREE.Vector2(9, 9));
@@ -449,7 +338,11 @@ export function Scene() {
     return () => window.removeEventListener('pointermove', move);
   }, []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    // The project cards bob on this shared clock (see waveClock.ts).
+    advanceWaveTime(delta);
+    water.uTime.value = state.clock.elapsedTime;
+
     let introProgress = 0;
     let diveProgress = 0;
 
@@ -468,44 +361,39 @@ export function Scene() {
     // Dive deep into Z along the waves when scrolling project section - shallower maximum depth
     const z = THREE.MathUtils.lerp(10, -45, diveProgress);
 
-    // Deepens background darkness
-    const darkness = introProgress * 0.4 + diveProgress * 0.55;
-
-    // Sun rays die off as we leave the surface and dive down.
-    rayOpacity.current = Math.max(0, 1 - (introProgress * 1.15 + diveProgress));
-
     // Apply soft easing to camera movement
     state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, z, 0.1);
     state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, y, 0.1);
 
-    if (lightRef.current) {
-      state.scene.background = new THREE.Color().lerpColors(
-        new THREE.Color('#082f49'),
-        new THREE.Color('#02040a'),
-        darkness
-      );
-      lightRef.current.intensity = THREE.MathUtils.lerp(4, 0.05, darkness);
-    }
+    // The water darkens with depth; the fog follows it, so far things fade
+    // into the water's own colour.
+    const darkness = Math.min(1, introProgress * 0.4 + diveProgress * 0.55);
+    setWaterDepth(darkness);
+    state.scene.fog?.color.copy(water.uHorizon.value);
+
+    // Sunlight: full in the hero, softer behind the reading sections so the
+    // text sits on calm water, gone in the deep.
+    const pastHero = Math.min(1, window.scrollY / (window.innerHeight * 1.2));
+    const light = Math.max(0, 1 - (introProgress * 1.15 + diveProgress)) * (1 - pastHero * 0.5);
+    water.uLight.value = THREE.MathUtils.lerp(water.uLight.value, light, 0.08);
+
+    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(1.5, 0.25, darkness);
+    if (sunRef.current) sunRef.current.intensity = 0.3 + 1.5 * water.uLight.value;
   });
 
   return (
     <>
-      <color attach="background" args={['#082f49']} />
-      <fog attach="fog" args={['#02040a', 15, 60]} />
+      <fogExp2 attach="fog" args={['#0f4c64', FOG_DENSITY]} />
+      <ambientLight intensity={0.25} color="#2a7a96" />
+      <hemisphereLight ref={hemiRef} args={['#bfeaf5', '#0a2a33', 1.5]} />
+      <directionalLight ref={sunRef} position={[4, 30, 6]} intensity={1.8} color="#e6f7ff" />
 
-      {/* Surface light source */}
-      <pointLight ref={lightRef} position={[0, 10, 5]} intensity={4} color="#22d3ee" distance={100} />
-      <ambientLight intensity={0.2} color="#0284c7" />
-      <hemisphereLight args={['#9fe3ff', '#02101c', 1.1]} />
-      <directionalLight position={[4, 30, 6]} intensity={1.2} color="#d8f4ff" />
-
-      <OceanWaves />
-      <WaterSurface opacityRef={rayOpacity} />
-      <Kelp />
+      <WaterColumn />
+      <Seagrass />
       <FishSchool pointer={pointer} />
       <AmbientBubbles />
       <MarineSnow />
-      <SunRays opacityRef={rayOpacity} />
+      <SunRays />
     </>
   );
 }

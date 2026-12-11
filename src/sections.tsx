@@ -95,7 +95,7 @@ function useJakartaClock() {
 export function Hero() {
   const time = useJakartaClock();
   return (
-    <div className="w-full px-4 md:px-[4vw] text-slate-50 min-h-[calc(100svh-8rem)] flex flex-col justify-between">
+    <div className="w-full px-4 md:px-[4vw] text-slate-50 min-h-[calc(100svh-8rem)] sm:min-h-[calc(100svh-11rem)] flex flex-col justify-between">
       <div className={`flex flex-wrap items-center justify-between gap-4 ${CAPTION}`}>
         <span>F. N. Surjodinoto</span>
         <nav className="hidden md:flex gap-8">

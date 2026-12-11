@@ -157,7 +157,7 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
       title: "This portfolio: Ocean Dive",
       description: "The site you're swimming through: an interactive underwater portfolio built from scratch.",
       highlights: [
-        'Custom GLSL god-ray shader and particle ocean in React Three Fiber',
+        'Custom GLSL god rays, caustics and swaying seagrass in React Three Fiber',
         'Scroll-driven 3D dive with Lenis smooth scrolling and Motion',
         'WebAudio-synthesized underwater ambience, zero audio files',
       ],
@@ -174,7 +174,7 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
   const zOffset = useTransform(scrollYProgress, [0, 1], [0, projects.length * 500 + 600]);
 
   const endZ = useTransform(zOffset, (v) => -500 - (projects.length * 500) + v);
-  const endOpacity = useTransform(endZ, [-500, -150, 150, 400], [0, 1, 1, 0]);
+  const endOpacity = useTransform(endZ, [-250, -100, 150, 400], [0, 1, 1, 0]);
   const endPointerEvents = useTransform(endZ, (z) => {
     const numericZ = z as number;
     return (numericZ > -300 && numericZ < 200) ? 'auto' : 'none';
@@ -204,7 +204,9 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
           // so the ThreeDCard shadow never blots out the section title.
           const initialZ = -500 - (idx * 500);
           const currentZ = useTransform(zOffset, (v) => initialZ + v);
-          const opacity = useTransform(currentZ, [-250, -50, 200, 450], [0, 1, 1, 0]);
+          // Cards sit 500 apart: each one is gone (z = 250) just as the next
+          // starts to appear (z = -250), so two never show at once.
+          const opacity = useTransform(currentZ, [-250, -100, 150, 250], [0, 1, 1, 0]);
           return (
              <ProjectItem key={proj.title} proj={proj} currentZ={currentZ} opacity={opacity} idx={idx} />
           );
@@ -318,9 +320,17 @@ export default function App() {
       
       {/* 3D Canvas Background */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <Canvas camera={{ position: [0, 0, 10], fov: 45 }} dpr={[1, 1.5]}>
+        <Canvas camera={{ position: [0, 0, 10], fov: 45 }} dpr={[1, 1.5]} flat>
           <Scene />
         </Canvas>
+        {/* Lens vignette: frames the scene and keeps the header and corner text readable. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgba(2, 14, 22, 0.38), transparent 18%), radial-gradient(130% 95% at 50% 45%, transparent 55%, rgba(2, 12, 20, 0.5) 100%)',
+          }}
+        />
       </div>
 
       {/* Depth telemetry HUD */}
