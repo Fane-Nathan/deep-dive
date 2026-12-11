@@ -49,3 +49,19 @@ Make sure you have [Node.js](https://nodejs.org/) installed.
    npm run build
    ```
    The static build files will be output to the `/dist` directory.
+
+---
+
+## 🤖 Plain version for AI agents and search engines
+
+The 3D site needs JavaScript and WebGL, so the build also makes a plain text version for AI agents, search engines and browsers without JavaScript. Visitors with JavaScript never see it.
+
+- `agent/site.ts` holds all of that text in Markdown: the home, about, contact and privacy pages, plus `llms.txt`. **It is a second copy of the facts in `src/`**: when you add a project or a job there, add it here too, and change `UPDATED` to the date of the edit.
+- `agent/build.ts` runs during `npm run build`. It puts the plain home page inside `index.html` (React replaces it when the 3D site loads) and writes `about.html`, `contact.html`, `privacy.html`, `llms.txt`, `sitemap.xml` and `robots.txt`. It also adds structured data (JSON-LD) and the link preview image `public/og-image.png`.
+- `middleware.ts` runs on Vercel. It sends the Markdown version of a page to clients that ask for `Accept: text/markdown`, and serves `/index.md`, `/about.md`, `/contact.md` and `/privacy.md`.
+
+Check it after a deploy:
+
+```bash
+curl -i -H 'Accept: text/markdown' https://deep-dive-kappa.vercel.app/
+```
