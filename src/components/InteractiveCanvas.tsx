@@ -28,14 +28,16 @@ const NODES_DATA: Node3D[] = [
 
   // Tech Skills
   { id: 'python', name: 'Python / PyTorch', category: 'skill', x: -60, y: -40, z: 120, details: 'Main stack for machine learning coursework and research projects.', color: '#ec4899', tag: 'Primary' },
-  { id: 'ml', name: 'ML Tooling', category: 'skill', x: 60, y: 90, z: 80, details: 'TensorFlow, Scikit-Learn, and Pandas for training and analysis pipelines.', color: '#ec4899', tag: 'Daily' },
+  { id: 'ml', name: 'ML Tooling', category: 'skill', x: 60, y: 90, z: 80, details: 'Scikit-Learn and Pandas for baselines, dataset curation and analysis.', color: '#ec4899', tag: 'Daily' },
   { id: 'ts', name: 'TypeScript / React', category: 'skill', x: -120, y: 10, z: 60, details: 'Frontend engineering — this site is built with React 19 and Three.js.', color: '#a855f7', tag: 'Working' },
-  { id: 'cloud', name: 'Cloud & DevOps', category: 'skill', x: 120, y: -10, z: -60, details: 'AWS, Docker, and CI/CD pipelines from coursework and project deployments.', color: '#a855f7', tag: 'Working' },
-  { id: 'data', name: 'SQL / NoSQL', category: 'skill', x: -130, y: -30, z: -80, details: 'PostgreSQL and MongoDB for relational and document workloads.', color: '#a855f7', tag: 'Working' },
+  { id: 'cloud', name: 'Backend & Deployment', category: 'skill', x: 120, y: -10, z: -60, details: 'FastAPI, Redis, Streamlit and Docker for the services behind my projects.', color: '#a855f7', tag: 'Working' },
+  { id: 'data', name: 'SQL / NoSQL', category: 'skill', x: -130, y: -30, z: -80, details: 'Relational design and SQL from database coursework.', color: '#a855f7', tag: 'Working' },
 
   // Milestones
-  { id: 'intern', name: 'FlexyPack Internship', category: 'milestone', x: 0, y: 0, z: 0, details: 'Data Engineer Intern — fine-tuned Gemma 3 (7B) for specialized customer-service NLP, from dataset curation to inference optimization.', color: '#f43f5e', tag: '2025' },
+  { id: 'intern', name: 'FlexyPack Internship', category: 'milestone', x: 0, y: 0, z: 0, details: 'Data Engineer Intern — prepared company data and fine-tuned Gemma 3 for an internal language task.', color: '#f43f5e', tag: '2025' },
   { id: 'tmrl', name: 'TMRL RL² Research', category: 'milestone', x: -100, y: -110, z: -100, details: 'Extended the TrackMania RL baseline with RL², Transformer attention, and REDQ.', color: '#f43f5e', tag: 'R&D' },
+  { id: 'icodit', name: 'ICoDiT 2026 Paper', category: 'milestone', x: -20, y: 120, z: 110, details: 'First author and presenter: history-conditioned SAC under sensor faults, 32 agents and 160 runs.', color: '#f43f5e', tag: '2026' },
+  { id: 'nsysu', name: 'NSYSU Exchange', category: 'milestone', x: 130, y: 40, z: 120, details: 'Exchange semester at National Sun Yat-sen University, Taiwan, Feb to Jun 2026.', color: '#f43f5e', tag: '2026' },
   { id: 'rag', name: 'AI Research Assistant', category: 'milestone', x: 100, y: 110, z: 60, details: 'Semantic search and retrieval tool for streamlining academic research.', color: '#f43f5e', tag: 'Proj' },
 ];
 
@@ -54,7 +56,10 @@ const CONNECTIONS: Connection[] = [
   { from: 'tmrl', to: 'ai' },
   { from: 'tmrl', to: 'python' },
   { from: 'rag', to: 'ai' },
-  { from: 'rag', to: 'python' }
+  { from: 'rag', to: 'python' },
+  { from: 'icodit', to: 'tmrl' },
+  { from: 'icodit', to: 'python' },
+  { from: 'nsysu', to: 'ai' }
 ];
 
 export default function InteractiveCanvas() {
@@ -342,7 +347,7 @@ export default function InteractiveCanvas() {
       
       {/* 3D Scene Viewport */}
       {/* Taller box on phones — 16:9 leaves the graph unreadably small */}
-      <div className="flex-1 relative bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl overflow-hidden aspect-square sm:aspect-video xl:aspect-auto xl:h-[460px] flex flex-col justify-between">
+      <div className="flex-1 relative bg-[#020513]/35 backdrop-blur-xl border border-white/10 overflow-hidden aspect-square sm:aspect-video xl:aspect-auto xl:h-[460px] flex flex-col justify-between">
         
         {/* Top telemetry bar */}
         <div className="p-4 flex items-center justify-between border-b border-rose-500/10 bg-slate-950/40 z-10">
@@ -413,7 +418,7 @@ export default function InteractiveCanvas() {
       </div>
 
       {/* Cybernetic Telemetry Display Card */}
-      <div className="w-full xl:w-[380px] bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
+      <div className="w-full xl:w-[380px] bg-[#020513]/55 backdrop-blur-xl border border-white/10 p-6 flex flex-col justify-between relative overflow-hidden group">
         
         {/* Abstract vector tech frame */}
         <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full bg-amber-500/5 blur-xl group-hover:bg-amber-500/10 transition-colors" />
@@ -428,11 +433,11 @@ export default function InteractiveCanvas() {
               }`}>
                 {selectedNode.category}
               </span>
-              <h3 id="telemetry-node-title" className="text-xl font-bold text-white mt-2 leading-tight tracking-wide font-sans">
+              <h3 id="telemetry-node-title" className="font-serif text-3xl font-normal text-white mt-3 leading-tight">
                 {selectedNode.name}
               </h3>
             </div>
-            <span className="text-2xl font-mono font-black text-amber-500 bg-slate-900/80 px-3 py-1 rounded-xl border border-slate-800">
+            <span className="font-serif text-3xl text-amber-200">
               {selectedNode.tag}
             </span>
           </div>

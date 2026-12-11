@@ -6,7 +6,7 @@
 import { Canvas } from '@react-three/fiber';
 import { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, useTime } from 'motion/react';
-import { Github, Linkedin, Mail, Gamepad2, MessageSquareText, BookOpenCheck, Waves } from 'lucide-react';
+import { Github, Linkedin, Mail, Gamepad2, MessageSquareText, BookOpenCheck, Waves, Activity, Tags, Database } from 'lucide-react';
 import ThreeDCard from './components/ThreeDCard';
 import { Scene } from './components/Scene';
 import { ProjectCard } from './components/ProjectCard';
@@ -15,7 +15,7 @@ import BubbleLayer from './components/BubbleLayer';
 import SoundToggle from './components/SoundToggle';
 import IdleSubmarine from './components/IdleSubmarine';
 import InteractiveCanvas from './components/InteractiveCanvas';
-import { Hero, Academics, Experience, Persona, SurfaceInterval } from './sections';
+import { Hero, Profile, Research, Academics, Experience, Persona, SurfaceInterval } from './sections';
 import { getWaveTime } from './waveClock';
 import Lenis from 'lenis';
 
@@ -78,55 +78,92 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
   const projects = [
     {
       title: "TMRL: RL² Transformer REDQ",
-      description: "Enhanced the TrackMania RL baseline with an RL² architecture for rapid agent adaptation.",
+      description: "Extended the TrackMania reinforcement learning baseline so the agent adapts quickly to new tracks.",
       highlights: [
         'Transformer attention blocks in place of the MLP policy core',
         'REDQ ensemble critics for stable, sample-efficient updates',
         'RL² meta-learning so the agent adapts across unseen tracks',
       ],
-      tags: ['Reinforcement Learning', 'PyTorch', 'Transformers', 'REDQ'],
-      course: "MSc Research",
+      tags: ['Reinforcement learning', 'PyTorch', 'Transformers'],
+      course: "Personal research",
       githubUrl: "https://github.com/Fane-Nathan/tmrl/tree/feature/rl2-transformer-redq",
       accent: 'cyan' as const,
       icon: Gamepad2
     },
     {
-      title: "Trust-Driven Summarization Model (TDSM)",
-      description: "An NLP pipeline for text summarization built around trust and accuracy.",
+      title: "In-context RL for real-time racing",
+      description: "Follow-up research on agents that adapt from their own recent experience while they drive, without retraining.",
       highlights: [
-        'Trust-focused scoring keeps summaries faithful to the source',
-        'Multiple execution modes: web interface and voice assistant',
+        'Builds on the TrackMania agent and the ICoDiT sensor-fault study',
+        'Research deck prepared in August 2026',
       ],
-      tags: ['NLP', 'Python', 'Machine Learning'],
-      course: "NLP-Project",
+      tags: ['Reinforcement learning', 'In-context learning'],
+      course: "Research, 2026",
+      githubUrl: "https://github.com/Fane-Nathan/TMCL",
+      accent: 'cyan' as const,
+      icon: Activity
+    },
+    {
+      title: "Sales chat summary and tagging",
+      description: "A two-stage model for a packaging company: it summarises long sales chats, then tags each one for Sales or Marketing.",
+      highlights: [
+        'Fine-tuned language model for the summary stage',
+        'Classifier on the summary decides which team follows up',
+      ],
+      tags: ['Language models', 'Fine-tuning', 'Classification'],
+      course: "Company project",
+      accent: 'amber' as const,
+      icon: Tags
+    },
+    {
+      title: "Trust-Driven Summarization Model (TDSM)",
+      description: "An Indonesian NLP pipeline that filters hoaxes before it summarises, so summaries stay faithful to trustworthy sources.",
+      highlights: [
+        'IndoBERT hoax filter ahead of the summariser',
+        'Runs as a web interface or a voice assistant',
+      ],
+      tags: ['NLP', 'IndoBERT', 'Python'],
+      course: "NLP coursework",
       githubUrl: "https://github.com/Fane-Nathan/NLP-Project",
       accent: 'violet' as const,
       icon: MessageSquareText
     },
     {
       title: "AI Research Assistant",
-      description: "A knowledge retrieval and analysis tool for streamlining academic research.",
+      description: "A retrieval tool that finds and summarises academic sources to speed up a literature review.",
       highlights: [
-        'Semantic search over academic sources',
-        'Multiple interfaces, including a live Streamlit demo',
+        'Hybrid BM25 and vector search over papers',
+        'Live Streamlit demo',
       ],
-      tags: ['NLP', 'Python', 'Information Retrieval', 'AI'],
-      course: "Research Assistant",
+      tags: ['RAG', 'Information retrieval', 'Python'],
+      course: "Personal build",
       githubUrl: "https://github.com/Fane-Nathan/Research-Assistant",
       liveUrl: "https://research-assistant-docs.streamlit.app/",
       accent: 'emerald' as const,
       icon: BookOpenCheck
     },
     {
-      title: "This Portfolio: Ocean Dive",
-      description: "The site you're swimming through right now: an interactive underwater portfolio built from scratch.",
+      title: "Cache-augmented generation service",
+      description: "A small service that keeps knowledge in a cache instead of retrieving it on every question.",
+      highlights: [
+        'FastAPI endpoints with Redis for the cache',
+      ],
+      tags: ['LLMs', 'FastAPI', 'Redis'],
+      course: "Personal build",
+      githubUrl: "https://github.com/Fane-Nathan/CAG-Project",
+      accent: 'emerald' as const,
+      icon: Database
+    },
+    {
+      title: "This portfolio: Ocean Dive",
+      description: "The site you're swimming through: an interactive underwater portfolio built from scratch.",
       highlights: [
         'Custom GLSL god-ray shader and particle ocean in React Three Fiber',
         'Scroll-driven 3D dive with Lenis smooth scrolling and Motion',
         'WebAudio-synthesized underwater ambience, zero audio files',
       ],
       tags: ['React 19', 'TypeScript', 'Three.js', 'Tailwind 4'],
-      course: "Personal Build",
+      course: "Personal build",
       githubUrl: "https://github.com/Fane-Nathan/deep-dive",
       accent: 'amber' as const,
       icon: Waves
@@ -157,12 +194,9 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
           }}
           className="absolute text-center mt-[-300px]"
         >
-          <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-cyan-500/10 text-cyan-400 mb-6 border border-cyan-500/20 backdrop-blur-sm">
-             <div className="w-2 h-2 rounded-full bg-cyan-400 animate-ping mr-3" />
-             Depth: Shallow Twilight
-          </div>
-          <h2 className="text-5xl md:text-7xl font-black mb-6 tracking-tight text-white drop-shadow-2xl shadow-black">Deep Dive Projects</h2>
-          <p className="text-cyan-200/70 text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed drop-shadow-md">Scroll deeper into the abyss to explore my work.</p>
+          <p className="text-[13px] uppercase tracking-[0.14em] text-slate-300/80 mb-6">Selected work · scroll to descend</p>
+          <h2 className="font-serif font-normal text-6xl md:text-8xl leading-[0.95] mb-6 text-white drop-shadow-[0_6px_30px_rgba(2,5,19,0.5)]">Deep dive<br />projects</h2>
+          <p className="text-slate-200/80 text-lg md:text-xl max-w-xl mx-auto leading-relaxed">Seven stations, from reinforcement learning research to the services that run it.</p>
         </motion.div>
 
         {projects.map((proj, idx) => {
@@ -185,20 +219,20 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
           }}
           className="absolute text-center mt-[100px]"
         >
-          <h2 className="text-4xl md:text-5xl font-black mb-6 tracking-tight text-slate-500 drop-shadow-2xl">End of the Ocean</h2>
+          <h2 className="font-serif font-normal text-5xl md:text-7xl mb-8 text-slate-300">End of the ocean</h2>
 
           {/* Message in a Bottle — contact CTA at max depth */}
-          <div className="mx-auto mb-8 max-w-md rounded-3xl bg-slate-900/70 border border-cyan-500/20 backdrop-blur-md p-6 pointer-events-auto shadow-2xl shadow-cyan-950/40">
-            <div className="text-[10px] font-mono uppercase tracking-[0.3em] text-cyan-500/80 mb-2">
+          <div className="mx-auto mb-8 max-w-md bg-[#020513]/60 border border-white/10 backdrop-blur-md p-8 pointer-events-auto">
+            <div className="text-[12px] uppercase tracking-[0.14em] text-slate-400 mb-3">
               Message in a Bottle
             </div>
-            <p className="text-slate-300 text-base mb-5 font-light">
+            <p className="font-serif text-2xl text-slate-100 mb-6">
               Found something interesting down here? Let&apos;s talk.
             </p>
             <div className="flex items-center justify-center gap-3">
               <a
                 href="mailto:felnat.surjo@gmail.com"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-200 hover:text-white font-medium border border-cyan-500/30 transition-all"
+                className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-full bg-white text-slate-900 hover:bg-cyan-100 text-sm transition-colors"
               >
                 <Mail className="w-4 h-4" />
                 Email me
@@ -208,7 +242,7 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
-                className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition-all"
+                className="p-3 rounded-full border border-white/25 text-slate-200 hover:bg-white hover:text-slate-900 transition-colors"
               >
                 <Github className="w-4 h-4" />
               </a>
@@ -217,17 +251,17 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
-                className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition-all"
+                className="p-3 rounded-full border border-white/25 text-slate-200 hover:bg-white hover:text-slate-900 transition-colors"
               >
                 <Linkedin className="w-4 h-4" />
               </a>
             </div>
           </div>
 
-          <p className="text-slate-600 text-lg mb-8">Ready to surface?</p>
+          <p className="text-[13px] uppercase tracking-[0.14em] text-slate-400 mb-6">Ready to surface?</p>
           <button
              onClick={onReturnToSurface}
-             className="px-8 py-3 rounded-xl bg-slate-800/80 hover:bg-cyan-900/50 text-cyan-300 font-medium transition-colors border border-slate-700/50 backdrop-blur-sm cursor-pointer pointer-events-auto"
+             className="px-8 min-h-[44px] rounded-full border border-white/30 text-slate-100 hover:bg-white hover:text-slate-900 text-sm transition-colors backdrop-blur-sm cursor-pointer pointer-events-auto"
           >
              Return to Surface
           </button>
@@ -303,12 +337,20 @@ export default function App() {
       <IdleSubmarine />
 
       {/* Normal Content Flow */}
-      <div className="relative z-10 w-full flex flex-col pointer-events-none items-center pt-32">
-          <div className="pointer-events-auto w-full flex flex-col items-center gap-24 pb-20">
+      <div className="relative z-10 w-full flex flex-col pointer-events-none items-center pt-8">
+          <div className="pointer-events-auto w-full flex flex-col items-center gap-28 md:gap-40 pb-20">
              <Hero />
-             <Academics />
+             <Profile />
+             <Research />
              <Experience />
-             <InteractiveCanvas />
+             <Academics />
+             <div className="w-full flex flex-col items-center">
+               <div className="w-[calc(100%-2rem)] md:w-11/12 max-w-6xl mb-8">
+                 <p className="text-[13px] uppercase tracking-[0.14em] text-slate-300/80 mb-5">Skill map</p>
+                 <h2 className="font-serif text-4xl md:text-6xl leading-[1.02] max-w-3xl">How the pieces connect. Drag to turn it, tap a point to read more.</h2>
+               </div>
+               <InteractiveCanvas />
+             </div>
              <Persona />
              <SurfaceInterval />
           </div>
