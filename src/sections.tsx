@@ -229,7 +229,7 @@ export function Academics() {
           <div className="p-4 sm:p-6 rounded-2xl bg-[#020513]/60 border border-blue-500/30 shadow-lg relative overflow-hidden group flex flex-col justify-between min-h-[110px] sm:min-h-[130px]">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="text-blue-400 text-xs sm:text-sm font-semibold tracking-wider uppercase mb-2">Current GPA</div>
-            <div className="text-2xl sm:text-4xl font-black text-white tracking-tight">3.54<span className="text-slate-500 text-base sm:text-xl font-medium">/4.00</span></div>
+            <div className="text-2xl sm:text-4xl font-black text-white tracking-tight">3.63<span className="text-slate-500 text-base sm:text-xl font-medium">/4.00</span></div>
           </div>
           <div className="p-4 sm:p-6 rounded-2xl bg-[#020513]/60 border border-teal-500/30 shadow-lg relative overflow-hidden group flex flex-col justify-between min-h-[110px] sm:min-h-[130px]">
             <div className="absolute inset-0 bg-gradient-to-br from-teal-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
