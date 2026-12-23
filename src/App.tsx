@@ -85,7 +85,7 @@ function Projects3D({ onReturnToSurface }: { onReturnToSurface: () => void }) {
         'RL² meta-learning so the agent adapts across unseen tracks',
       ],
       tags: ['Reinforcement Learning', 'PyTorch', 'Transformers', 'REDQ'],
-      course: "MSc Research",
+      course: "Bachelor's Research",
       githubUrl: "https://github.com/Fane-Nathan/tmrl/tree/feature/rl2-transformer-redq",
       accent: 'cyan' as const,
       icon: Gamepad2

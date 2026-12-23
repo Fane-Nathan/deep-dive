@@ -342,7 +342,7 @@ export function Projects() {
           title="TMRL: RL² Transformer REDQ"
           description="Enhanced the TrackMania RL baseline with an RL² architecture, integrating Transformer attention blocks and Randomized Ensembled Double Q-Learning (REDQ) for rapid agent adaptation."
           tags={['Reinforcement Learning', 'PyTorch', 'Transformers', 'REDQ']}
-          course="MSc Research"
+          course="Bachelor's Research"
           delay={0}
           githubUrl="https://github.com/Fane-Nathan/tmrl/tree/feature/rl2-transformer-redq"
         />
